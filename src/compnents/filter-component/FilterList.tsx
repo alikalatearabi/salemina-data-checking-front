@@ -13,6 +13,12 @@ import axios from "axios";
 
 const { Option } = Select;
 
+const MAIN_DATA_STATUS_OPTIONS = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+  80, 81, 82, 90, 91, 92,
+  100, 101, 102, 103
+];
+
 const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | number | undefined>) => void }> = ({ onApplyFilters }) => {
     const [importer, setImporter] = useState<string>("");
     const [barcode, setBarcode] = useState<string>("");
@@ -130,12 +136,13 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
                             onChange={(value: number) => setMainDataStatus(value)}
                             className={styles.filterSelect}
                             allowClear
-                            suffixIcon={isLoadingClusters ? <LoadingOutlined /> : null}
+                            showSearch 
                         >
-                            <Option value={2}>2</Option>
-                            <Option value={3}>3</Option>
-                            <Option value={7}>7</Option>
-                            <Option value={11}>11</Option>
+                            {MAIN_DATA_STATUS_OPTIONS.map((status) => (
+                                <Option key={status} value={status}>
+                                    {status}
+                                </Option>
+                            ))}
                         </Select>
                     </div>
                     <div className={styles.filterItem}>
