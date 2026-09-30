@@ -15,7 +15,7 @@ const ProductCardView: React.FC<{ filters: Record<string, string | undefined | n
     const [isModalVisible, setIsModalVisible] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-    const [originalBarcode, setOriginalBarcode] = useState<string | number>("");
+    //const [originalBarcode, setOriginalBarcode] = useState<string | number>("");
     
     const username = localStorage.getItem("username");
 

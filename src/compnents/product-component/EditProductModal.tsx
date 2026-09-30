@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import moment from "moment-jalaali";
-import { Modal, Input, Button, Select, Divider, Typography, InputNumber } from "antd";
+import { Modal, Input, Button, Select, Typography, InputNumber } from "antd";
 import axios from "axios";
 import { Product } from "../../api/product";
 import styles from "./EditProductModal.module.scss";
@@ -15,7 +15,7 @@ interface EditProductModalProps {
   product: Product | null;
   onCancel: () => void;
   onSave: () => void;
-  onChange: (key: string, value: string) => void;
+  onChange: (key: string, value: any) => void;
 }
 
 const NUMERIC_FIELDS = [
@@ -60,18 +60,18 @@ const ALL_PRODUCT_FIELDS = [
   { key: "cholesterol", label: "Cholesterol" },
 ];
 
-const excludedFields = [
-  "_id",
-  "main_data_status",
-  "extra_data_status",
-  "picture_old",
-  "picture_new",
-  "picture_main_info",
-  "picture_extra_info",
-  "createdAt",
-  "updatedAt",
-  "__v",
-];
+// const excludedFields = [
+//   "_id",
+//   "main_data_status",
+//   "extra_data_status",
+//   "picture_old",
+//   "picture_new",
+//   "picture_main_info",
+//   "picture_extra_info",
+//   "createdAt",
+//   "updatedAt",
+//   "__v",
+// ];
 
 const imageFields = [
   { key: "picture_old", label: "Old Picture" },
@@ -93,7 +93,7 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
   const [childClusters, setChildClusters] = useState<string[]>([]);
   const [selectedCluster, setSelectedCluster] = useState<string | null>(null);
   const [selectedChildCluster, setSelectedChildCluster] = useState<string | null>(null);
-  const [newCluster, setNewCluster] = useState("");
+  //const [newCluster, setNewCluster] = useState("");
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 576);
   const [isTablet, setIsTablet] = useState(window.innerWidth <= 992 && window.innerWidth > 576);
 
@@ -161,14 +161,14 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
     }
   };
 
-  const handleAddCluster = () => {
-    if (newCluster.trim() && !clusters.includes(newCluster)) {
-      setClusters([...clusters, newCluster]);
-      setSelectedCluster(newCluster);
-      onChange("cluster", newCluster);
-    }
-    setNewCluster("");
-  };
+  // const handleAddCluster = () => {
+  //   if (newCluster.trim() && !clusters.includes(newCluster)) {
+  //     setClusters([...clusters, newCluster]);
+  //     setSelectedCluster(newCluster);
+  //     onChange("cluster", newCluster);
+  //   }
+  //   setNewCluster("");
+  // };
 
   const handleImageClick = (imageUrl: string) => {
     setSelectedImage(imageUrl);
@@ -378,7 +378,7 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
           style={{ width: "100%", direction: "ltr" }}
           value={rawValue !== null && rawValue !== undefined && rawValue !== "" ? Number(rawValue) : null}
           placeholder={`مقدار عددی ${labelText || key}`}
-          onChange={(value) => onChange(key, value !== null ? Number(value) : null)}
+          onChange={(value) => onChange(key, value !== null && value !== undefined ? Number(value) : "")}
         />
       ) : (
         <Input
