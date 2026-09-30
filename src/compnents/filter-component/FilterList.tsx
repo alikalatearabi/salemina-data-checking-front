@@ -1,6 +1,5 @@
 import { 
   QuestionCircleOutlined, 
-  LoadingOutlined, 
   SearchOutlined,
   ClearOutlined,
   ScanOutlined,
@@ -11,14 +10,6 @@ import { useState, useEffect } from "react";
 import styles from "./FilterList.module.scss";
 import axios from "axios";
 
-const { Option } = Select;
-
-const MAIN_DATA_STATUS_OPTIONS = [
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
-  80, 81, 82, 90, 91, 92,
-  100, 101, 102, 103
-];
-
 const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | number | undefined>) => void }> = ({ onApplyFilters }) => {
     const [importer, setImporter] = useState<string>("");
     const [barcode, setBarcode] = useState<string>("");
@@ -27,27 +18,39 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
     const [cluster, setCluster] = useState<string | undefined>(undefined);
     const [childCluster, setChildCluster] = useState<string | undefined>(undefined);
 
+    const [mainStatusOptions, setMainStatusOptions] = useState<number[]>([]);
+    const [extraStatusOptions, setExtraStatusOptions] = useState<number[]>([]);
     const [clusters, setClusters] = useState<string[]>([]);
     const [childClusters, setChildClusters] = useState<string[]>([]);
     const [isLoadingClusters, setIsLoadingClusters] = useState<boolean>(false);
     const [isLoadingChildClusters, setIsLoadingChildClusters] = useState<boolean>(false);
+    const [isLoadingStatuses, setIsLoadingStatuses] = useState<boolean>(false);
     const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
 
     useEffect(() => {
-        const fetchClusters = async () => {
+        const fetchInitialData = async () => {
             setIsLoadingClusters(true);
+            setIsLoadingStatuses(true);
             try {
-                const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/distinct-clusters`);
-                const list = (response.data.clusters || []).filter((c: string) => c && c.trim() !== "");
+                const [clustersRes, statusesRes] = await Promise.all([
+                    axios.get(`${import.meta.env.VITE_API_BASE_URL}/distinct-clusters`),
+                    axios.get(`${import.meta.env.VITE_API_BASE_URL}/distinct-statuses`)
+                ]);
+
+                const list = (clustersRes.data.clusters || []).filter((c: string) => c && c.trim() !== "");
                 setClusters(list);
+
+                setMainStatusOptions(statusesRes.data.mainStatuses || []);
+                setExtraStatusOptions(statusesRes.data.extraStatuses || []);
             } catch (error) {
-                console.error("Error fetching clusters:", error);
+                console.error("Error fetching initial filter data:", error);
             } finally {
                 setIsLoadingClusters(false);
+                setIsLoadingStatuses(false);
             }
         };
 
-        fetchClusters();
+        fetchInitialData();
     }, []);
 
     useEffect(() => {
@@ -143,14 +146,13 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
                             onChange={(value: number) => setMainDataStatus(value)}
                             className={styles.filterSelect}
                             allowClear
-                            showSearch 
-                        >
-                            {MAIN_DATA_STATUS_OPTIONS.map((status) => (
-                                <Option key={status} value={status}>
-                                    {status}
-                                </Option>
-                            ))}
-                        </Select>
+                            showSearch
+                            loading={isLoadingStatuses}
+                            options={mainStatusOptions.map((status) => ({
+                                value: status,
+                                label: String(status)
+                            }))}
+                        />
                     </div>
                     <div className={styles.filterItem}>
                         <Select
@@ -159,10 +161,13 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
                             onChange={(value: number) => setExtraDataStatus(value)}
                             className={styles.filterSelect}
                             allowClear
-                        >
-                            <Option value={3}>3</Option>
-                            <Option value={7}>7</Option>
-                        </Select>
+                            showSearch
+                            loading={isLoadingStatuses}
+                            options={extraStatusOptions.map((status) => ({
+                                value: status,
+                                label: String(status)
+                            }))}
+                        />
                     </div>
                     <div className={styles.filterItem}>
                         <Select
