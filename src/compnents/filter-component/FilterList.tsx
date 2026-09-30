@@ -76,15 +76,15 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
     }, [cluster]);
 
     const searchDataHandler = () => {
-        onApplyFilters({
-            importer: importer || undefined,
-            barcode: barcode || undefined,
-            main_data_status: mainDataStatus,
-            extra_data_status: extraDataStatus,
-            cluster: cluster || undefined,
-            child_cluster: childCluster || undefined,
-        });
-    };
+    onApplyFilters({
+        importer: importer.trim() || undefined,
+        barcode: barcode.trim() || undefined, 
+        main_data_status: mainDataStatus,
+        extra_data_status: extraDataStatus,
+        cluster: cluster || undefined,
+        child_cluster: childCluster || undefined,
+    });
+};
 
     const clearFilters = () => {
         setImporter("");

@@ -19,43 +19,54 @@ const ProductCardView: React.FC<{ filters: Record<string, string | undefined | n
     
     const username = localStorage.getItem("username");
 
+    const [targetProductId, setTargetProductId] = useState<string>("");
+
     const fetchFilteredData = (page: number) => {
         fetchData({ page: `${page}`, limit: `${productsPerPage}`, ...filters });
     };
+    useEffect(() => {
+    setCurrentPage(1);
+    fetchData({ page: "1", limit: `${productsPerPage}`, ...filters });
+}, [filters]);
+
 
     useEffect(() => {
-        fetchFilteredData(currentPage);
-    }, [currentPage, filters]);
+    fetchFilteredData(currentPage);
+}, [currentPage]);
+
 
     const handleEdit = (product: Product) => {
     setSelectedProduct(product);
-    setOriginalBarcode(product._id || product.barcode || "");
+    setTargetProductId(product._id);
     setIsModalVisible(true);
 };
 
     const handleSave = async () => {
-        try {
-            if (selectedProduct) {
-                const product = { 
-                    ...selectedProduct, 
-                    "monitor": username,
-                    "main_data_status": 2 
-                }
-                await updateProduct(originalBarcode, product);
-                notification.success({
-                    message: "Update Successful",
-                    description: "Product updated successfully and marked as checked.",
-                });
-                fetchFilteredData(currentPage);
-            }
-        } catch (error) {
-            notification.error({
-                message: "Update Failed",
-                description: "Failed to update the product.",
+    try {
+        if (selectedProduct && targetProductId) {
+            const productToSave = { 
+                ...selectedProduct, 
+                monitor: username || "unknown",
+                main_data_status: 2 
+            };
+
+            await updateProduct(targetProductId, productToSave);
+            
+            notification.success({
+                message: "ویرایش موفق",
+                description: "اطلاعات محصول با موفقیت ذخیره شد.",
             });
+
+            setIsModalVisible(false);
+            fetchFilteredData(currentPage);
         }
-        setIsModalVisible(false);
-    };
+    } catch (error) {
+        notification.error({
+            message: "خطا در ذخیره‌سازی",
+            description: "ثبت اطلاعات محصول انجام نشد.",
+        });
+    }
+};
 
     const handleChangeInput = (key: string, value: any) => {
         if (selectedProduct) {
@@ -74,60 +85,72 @@ const ProductCardView: React.FC<{ filters: Record<string, string | undefined | n
     return (
         <div style={{ width: "100%" }}>
             <div className={styles.flexContainer}>
-                {data?.data?.map((product: Product) => (
-                    <Card
-                        key={product._id}
-                        hoverable
-                        className={styles.card}
-                        cover={
-                            <div className={styles.cardCover}>
-                                {Number(product.main_data_status) === 2 && (
-                                    <Badge 
-                                        count={<CheckCircleFilled style={{ color: '#52c41a' }} />}
-                                        className={styles.checkedBadge}
-                                    />
-                                )}
-                                {product.picture_old ? (
-                                    <img
-                                        alt={product.product_name}
-                                        src={product.picture_old}
-                                        onError={(e) => (e.currentTarget.style.display = "none")}
-                                    />
-                                ) : (
-                                    <div className={styles.noImageContainer}>
-                                        <FileImageOutlined />
-                                        <p>عکس محصول موجود نیست</p>
-                                    </div>
-                                )}
-                            </div>
-                        }
-                    >
-                        <Meta
-                            title={
-                                <div className={styles.productTitle}>
-                                    {product.product_name}
-                                    {Number(product.main_data_status) === 2 && (
-                                        <span className={styles.checkedStatus}>
-                                            <CheckCircleFilled style={{ color: '#52c41a' }} /> Checked
-                                        </span>
+                {data?.data?.map((product: Product, index: number) => {
+                    if (!product) return null;
+
+                    const displayBarcode = product.barcode 
+                        ? String(product.barcode).replace(/\.0$/, '') 
+                        : "---";
+
+                    const isChecked = Number(product.main_data_status) === 2;
+
+                    return (
+                        <Card
+                            key={product._id || product.barcode || index}
+                            hoverable
+                            className={styles.card}
+                            cover={
+                                <div className={styles.cardCover}>
+                                    {isChecked && (
+                                        <Badge 
+                                            count={<CheckCircleFilled style={{ color: '#52c41a' }} />}
+                                            className={styles.checkedBadge}
+                                        />
+                                    )}
+                                    {product.picture_old ? (
+                                        <img
+                                            alt={product.product_name || "عکس محصول"}
+                                            src={product.picture_old}
+                                            onError={(e) => {
+                                                e.currentTarget.style.display = "none";
+                                            }}
+                                        />
+                                    ) : (
+                                        <div className={styles.noImageContainer}>
+                                            <FileImageOutlined />
+                                            <p>عکس محصول موجود نیست</p>
+                                        </div>
                                     )}
                                 </div>
                             }
-                            description={
-                                <div className={styles.metaDescription}>
-                                    <div>بارکد: {product.barcode || "---"}</div>
-                                    <div>وضعیت داده‌های اصلی: {product.main_data_status}</div>
-                                    <div>وضعیت داده‌های اضافی: {product.extra_data_status}</div>
-                                </div>
-                            }
-                        />
-                        <div className={styles.cardButtonContainer}>
-                            <Button type="primary" onClick={() => handleEdit(product)} icon={<EditOutlined />}>
-                                مشاهده یا ویرایش
-                            </Button>
-                        </div>
-                    </Card>
-                ))}
+                        >
+                            <Meta
+                                title={
+                                    <div className={styles.productTitle}>
+                                        <span>{product.product_name || "بدون نام"}</span>
+                                        {isChecked && (
+                                            <span className={styles.checkedStatus}>
+                                                <CheckCircleFilled style={{ color: '#52c41a' }} /> Checked
+                                            </span>
+                                        )}
+                                    </div>
+                                }
+                                description={
+                                    <div className={styles.metaDescription}>
+                                        <div>بارکد: {displayBarcode}</div>
+                                        <div>وضعیت داده‌های اصلی: {product.main_data_status ?? "نامشخص"}</div>
+                                        <div>وضعیت داده‌های اضافی: {product.extra_data_status ?? "نامشخص"}</div>
+                                    </div>
+                                }
+                            />
+                            <div className={styles.cardButtonContainer}>
+                                <Button type="primary" onClick={() => handleEdit(product)} icon={<EditOutlined />}>
+                                    مشاهده یا ویرایش
+                                </Button>
+                            </div>
+                        </Card>
+                    );
+                })}
             </div>
 
             <div className={styles.paginationContainer}>

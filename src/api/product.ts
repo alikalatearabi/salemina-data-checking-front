@@ -57,10 +57,10 @@ export const fetchProducts = async (page: number, limit: number): Promise<Produc
   }
 };
 
-export const updateProduct = async (originalBarcode: string | number, updatedProduct: Product) => {
+export const updateProduct = async (productId: string, updatedProduct: Product) => {
   try {
-    const cleanBarcode = String(originalBarcode).trim();
-    const response = await apiClient.put(`/product/${cleanBarcode}`, updatedProduct);
+    const cleanId = String(productId).trim();
+    const response = await apiClient.put(`/product/${cleanId}`, updatedProduct);
     return response.data;
   } catch (error) {
     console.error('Error updating product:', error);

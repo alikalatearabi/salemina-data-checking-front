@@ -30,7 +30,7 @@ const ProductList = () => {
 
     const handleSave = async (product: Product) => {
         try {
-            await updateProduct(product)
+            await updateProduct(product._id, product);
             openNotification('success', 'Update Successful', 'اطلاعات محصول با موفقیت اصلاح شد');
         } catch (error) {
             openNotification('error', 'Update Failed', 'Failed to update the product.');
