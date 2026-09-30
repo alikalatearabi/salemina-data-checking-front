@@ -29,7 +29,6 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
 
     const [clusters, setClusters] = useState<string[]>([]);
     const [childClusters, setChildClusters] = useState<string[]>([]);
-    const [isChildClusterDisabled, setIsChildClusterDisabled] = useState<boolean>(true);
     const [isLoadingClusters, setIsLoadingClusters] = useState<boolean>(false);
     const [isLoadingChildClusters, setIsLoadingChildClusters] = useState<boolean>(false);
     const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
@@ -39,7 +38,8 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
             setIsLoadingClusters(true);
             try {
                 const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/distinct-clusters`);
-                setClusters(response.data.clusters || []);
+                const list = (response.data.clusters || []).filter((c: string) => c && c.trim() !== "");
+                setClusters(list);
             } catch (error) {
                 console.error("Error fetching clusters:", error);
             } finally {
@@ -51,17 +51,18 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
     }, []);
 
     useEffect(() => {
-        if (cluster) {
+        if (cluster && cluster.trim() !== "") {
             const fetchChildClusters = async () => {
                 setIsLoadingChildClusters(true);
                 try {
                     const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/distinct-child-clusters`, {
-                        params: { cluster },
+                        params: { cluster: cluster.trim() },
                     });
-                    setChildClusters(response.data.childClusters || []);
-                    setIsChildClusterDisabled(false);
+                    const list = (response.data.childClusters || []).filter((cc: string) => cc && cc.trim() !== "");
+                    setChildClusters(list);
                 } catch (error) {
                     console.error("Error fetching child clusters:", error);
+                    setChildClusters([]);
                 } finally {
                     setIsLoadingChildClusters(false);
                 }
@@ -71,20 +72,24 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
         } else {
             setChildClusters([]);
             setChildCluster(undefined);
-            setIsChildClusterDisabled(true);
         }
     }, [cluster]);
 
+    const handleClusterSelectChange = (value?: string) => {
+        setCluster(value);
+        setChildCluster(undefined);
+    };
+
     const searchDataHandler = () => {
-    onApplyFilters({
-        importer: importer.trim() || undefined,
-        barcode: barcode.trim() || undefined, 
-        main_data_status: mainDataStatus,
-        extra_data_status: extraDataStatus,
-        cluster: cluster || undefined,
-        child_cluster: childCluster || undefined,
-    });
-};
+        onApplyFilters({
+            importer: importer.trim() || undefined,
+            barcode: barcode.trim() || undefined, 
+            main_data_status: mainDataStatus,
+            extra_data_status: extraDataStatus,
+            cluster: cluster || undefined,
+            child_cluster: childCluster || undefined,
+        });
+    };
 
     const clearFilters = () => {
         setImporter("");
@@ -93,6 +98,8 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
         setExtraDataStatus(undefined);
         setCluster(undefined);
         setChildCluster(undefined);
+        setChildClusters([]);
+        onApplyFilters({});
     };
 
     return (
@@ -152,7 +159,6 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
                             onChange={(value: number) => setExtraDataStatus(value)}
                             className={styles.filterSelect}
                             allowClear
-                            suffixIcon={isLoadingClusters ? <LoadingOutlined /> : null}
                         >
                             <Option value={3}>3</Option>
                             <Option value={7}>7</Option>
@@ -160,38 +166,31 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
                     </div>
                     <div className={styles.filterItem}>
                         <Select
-                            placeholder="خوشه"
+                            placeholder="انتخاب خوشه (دسته‌بندی)"
                             value={cluster}
-                            onChange={(value) => setCluster(value)}
+                            onChange={handleClusterSelectChange}
                             className={styles.filterSelect}
                             allowClear
+                            showSearch
                             loading={isLoadingClusters}
-                            suffixIcon={isLoadingClusters ? <LoadingOutlined /> : null}
-                        >
-                            {clusters.map((c) => (
-                                <Option key={c} value={c}>
-                                    {c}
-                                </Option>
-                            ))}
-                        </Select>
+                            filterOption={(input, option) => (option?.label ?? "").toLowerCase().includes(input.toLowerCase())}
+                            options={clusters.map((c) => ({ value: c, label: c }))}
+                        />
                     </div>
+
                     <div className={styles.filterItem}>
                         <Select
-                            placeholder="زیر خوشه"
+                            placeholder={cluster ? "انتخاب زیر خوشه" : "ابتدا خوشه را انتخاب کنید"}
                             value={childCluster}
-                            onChange={(value) => setChildCluster(value)}
+                            onChange={(value: string) => setChildCluster(value)}
                             className={styles.filterSelect}
                             allowClear
-                            disabled={isChildClusterDisabled}
+                            showSearch
+                            disabled={!cluster || isLoadingChildClusters} 
                             loading={isLoadingChildClusters}
-                            suffixIcon={isLoadingChildClusters ? <LoadingOutlined /> : null}
-                        >
-                            {childClusters.map((cc) => (
-                                <Option key={cc} value={cc}>
-                                    {cc}
-                                </Option>
-                            ))}
-                        </Select>
+                            filterOption={(input, option) => (option?.label ?? "").toLowerCase().includes(input.toLowerCase())}
+                            options={childClusters.map((cc) => ({ value: cc, label: cc }))}
+                        />
                     </div>
                 </div>
                 <div className={styles.buttonContainer}>
