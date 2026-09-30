@@ -22,7 +22,7 @@ function App() {
     };
 
     return (
-        <Router>
+        <Router basename="/datapanel">
             <Routes>
                 <Route
                     path="/login"
