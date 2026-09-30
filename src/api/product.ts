@@ -13,7 +13,7 @@ export interface Product {
   picture_main_info: string;
   picture_extra_info: string;
   product_description: string;
-  barcode: string;
+  barcode?: string;
   state_of_matter: string;
   per: string;
   calorie: string;
@@ -35,8 +35,10 @@ export interface Product {
   salt_ext: string;
   sodium: string;
   cholesterol: string;
+  [key: string]: any;
   createdAt: Date,
-  updatedAt: Date
+  updatedAt: Date,
+  
 }
 
 
@@ -55,9 +57,10 @@ export const fetchProducts = async (page: number, limit: number): Promise<Produc
   }
 };
 
-export const updateProduct = async (updatedProduct: Product) => {
+export const updateProduct = async (originalBarcode: string | number, updatedProduct: Product) => {
   try {
-    const response = await apiClient.put(`/product/${updatedProduct.barcode}`, updatedProduct);
+    const cleanBarcode = String(originalBarcode).trim();
+    const response = await apiClient.put(`/product/${cleanBarcode}`, updatedProduct);
     return response.data;
   } catch (error) {
     console.error('Error updating product:', error);

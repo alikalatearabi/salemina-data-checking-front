@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import moment from "moment-jalaali";
-import { Modal, Input, Button, Select, Divider, Typography } from "antd";
+import { Modal, Input, Button, Select, Divider, Typography, InputNumber } from "antd";
 import axios from "axios";
 import { Product } from "../../api/product";
 import styles from "./EditProductModal.module.scss";
@@ -17,6 +17,48 @@ interface EditProductModalProps {
   onSave: () => void;
   onChange: (key: string, value: string) => void;
 }
+
+const NUMERIC_FIELDS = [
+  "calorie",
+  "sugar",
+  "fat",
+  "salt",
+  "per",
+  "trans_fatty_acids",
+  "state_of_matter",
+];
+
+interface EditProductModalProps {
+  visible: boolean;
+  product: Product | null;
+  onCancel: () => void;
+  onSave: () => void;
+  onChange: (key: string, value: any) => void;
+}
+
+
+const ALL_PRODUCT_FIELDS = [
+  { key: "barcode", label: "Barcode" },
+  { key: "product_name", label: "Product Name" },
+  { key: "brand", label: "Brand" },
+  { key: "importer", label: "Importer" },
+  { key: "product_description", label: "Product Description" },
+  { key: "state_of_matter", label: "State Of Matter" },
+  { key: "per", label: "Per" },
+  { key: "calorie", label: "Calorie" },
+  { key: "sugar", label: "Sugar" },
+  { key: "fat", label: "Fat" },
+  { key: "salt", label: "Salt" },
+  { key: "trans_fatty_acids", label: "Trans Fatty Acids" },
+  { key: "total_fat", label: "Total Fat" },
+  { key: "saturated_fat", label: "Saturated Fat" },
+  { key: "protein", label: "Protein" },
+  { key: "carbohydrate", label: "Carbohydrate" },
+  { key: "sugar_ext", label: "Sugar Ext" },
+  { key: "fiber", label: "Fiber" },
+  { key: "sodium", label: "Sodium" },
+  { key: "cholesterol", label: "Cholesterol" },
+];
 
 const excludedFields = [
   "_id",
@@ -209,23 +251,20 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
 
             <div className={styles.formColumn}>
               <div className={styles.fieldsContainer}>
+                {/* ۱. اطلاعات پایه */}
                 <div className={styles.sectionDivider}>Basic Information</div>
-                
-                {Object.keys(product)
-                  .filter(key => ['name', 'label', 'barcode', 'price', 'price_unit', 'color', 'weight', 'cluster', 'child_cluster'].includes(key))
-                  .map((key) => renderField(key))}
-                
+                {renderField("cluster", "Cluster")}
+                {renderField("child_cluster", "Child Cluster")}
+                {renderField("barcode", "Barcode")}
+
+                {/* ۲. جزئیات محصول و ارزش غذایی (حتی اگر نال باشند نمایش داده می‌شوند) */}
                 <div className={styles.sectionDivider}>Additional Details</div>
-                
-                {Object.keys(product)
-                  .filter(key => 
-                    !excludedFields.includes(key) && 
-                    !['name', 'label', 'barcode', 'price', 'price_unit', 'color', 'weight', 'cluster', 'child_cluster', 'createdAt', 'updatedAt'].includes(key)
-                  )
-                  .map((key) => renderField(key))}
-                
+                {ALL_PRODUCT_FIELDS.filter(f => f.key !== "barcode").map((field) =>
+                  renderField(field.key, field.label)
+                )}
+
+                {/* ۳. اطلاعات سیستمی */}
                 <div className={styles.sectionDivider}>System Information</div>
-                
                 {product.createdAt && (
                   <div className={styles.field}>
                     <label>Creation Date</label>
@@ -310,77 +349,51 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
     </>
   );
   
-  function renderField(key: string) {
-    return (
-      <div key={key} className={styles.field}>
-        <label>{key.replace(/_/g, " ")}</label>
-        {key === "cluster" ? (
-          <Select
-            value={selectedCluster}
-            onChange={handleClusterChange}
-            mode="tags"
-            allowClear
-            style={{ width: "100%", direction: "rtl" }}
-            dropdownStyle={{ direction: "rtl" }}
-            dropdownRender={(menu) => (
-              <>
-                <div style={{ padding: 8 }}>
-                  <Input
-                    placeholder="دسته‌بندی جدید..."
-                    value={newCluster}
-                    onChange={(e) => setNewCluster(e.target.value)}
-                    onPressEnter={handleAddCluster}
-                  />
-                  <Button
-                    onClick={handleAddCluster}
-                    className={styles.addClusterButton}
-                  >
-                    افزودن
-                  </Button>
-                </div>
-                <Divider style={{ margin: "4px 0" }} />
-                {menu}
-              </>
-            )}
-            placeholder="یک دسته‌بندی انتخاب کنید"
-            showSearch
-            filterOption={(input, option) => 
-              (option?.label as string).toLowerCase().includes(input.toLowerCase())
-            }
-            optionFilterProp="label"
-            options={clusters.map((cluster) => ({
-              value: cluster,
-              label: cluster,
-            }))}
-          />
-        ) : key === "child_cluster" ? (
-          <Select
-            value={selectedChildCluster}
-            onChange={handleChildClusterChange}
-            mode="tags"
-            style={{ width: "100%", direction: "rtl" }}
-            dropdownStyle={{ direction: "rtl" }}
-            placeholder="یک زیر دسته‌بندی انتخاب کنید"
-            disabled={!selectedCluster}
-            showSearch
-            filterOption={(input, option) => 
-              (option?.label as string).toLowerCase().includes(input.toLowerCase())
-            }
-            optionFilterProp="label"
-            options={childClusters.map((child) => ({
-              value: child,
-              label: child,
-            }))}
-          />
-        ) : (
-          <Input
-            value={(product as any)[key]}
-            onChange={(e) => onChange(key, e.target.value)}
-          />
-        )}
-      </div>
-    );
-  }
+  function renderField(key: string, labelText?: string) {
+    const isNumeric = NUMERIC_FIELDS.includes(key);
+    const rawValue = (product as any)?.[key];
+  return (
+    <div key={key} className={styles.field}>
+      <label>{labelText || key.replace(/_/g, " ")}</label>
+      {key === "cluster" ? (
+        <Select
+          value={selectedCluster}
+          onChange={handleClusterChange}
+          mode="tags"
+          allowClear
+          style={{ width: "100%", direction: "rtl" }}
+          dropdownStyle={{ direction: "rtl" }}
+          placeholder="یک دسته‌بندی انتخاب کنید"
+          options={clusters.map((c) => ({ value: c, label: c }))}
+        />
+      ) : key === "child_cluster" ? (
+        <Select
+          value={selectedChildCluster}
+          onChange={handleChildClusterChange}
+          mode="tags"
+          style={{ width: "100%", direction: "rtl" }}
+          dropdownStyle={{ direction: "rtl" }}
+          placeholder="یک زیر دسته‌بندی انتخاب کنید"
+          disabled={!selectedCluster}
+          options={childClusters.map((c) => ({ value: c, label: c }))}
+        />
+      ) : isNumeric ? (
+        <InputNumber
+          style={{ width: "100%", direction: "ltr" }}
+          value={rawValue !== null && rawValue !== undefined && rawValue !== "" ? Number(rawValue) : null}
+          placeholder={`مقدار عددی ${labelText || key}`}
+          onChange={(value) => onChange(key, value !== null ? Number(value) : null)}
+        />
+      ) : (
+        <Input
+          value={(product as any)?.[key] !== undefined && (product as any)?.[key] !== null ? String((product as any)?.[key]) : ""}
+          placeholder={`وارد کردن ${labelText || key}`}
+          onChange={(e) => onChange(key, e.target.value)}
+        />
+      )}
+    </div>
+  );
+}
 };
 
 export default EditProductModal;

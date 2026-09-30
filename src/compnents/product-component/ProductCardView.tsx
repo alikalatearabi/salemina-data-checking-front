@@ -15,6 +15,8 @@ const ProductCardView: React.FC<{ filters: Record<string, string | undefined | n
     const [isModalVisible, setIsModalVisible] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
+    const [originalBarcode, setOriginalBarcode] = useState<string | number>("");
+    
     const username = localStorage.getItem("username");
 
     const fetchFilteredData = (page: number) => {
@@ -26,9 +28,10 @@ const ProductCardView: React.FC<{ filters: Record<string, string | undefined | n
     }, [currentPage, filters]);
 
     const handleEdit = (product: Product) => {
-        setSelectedProduct(product);
-        setIsModalVisible(true);
-    };
+    setSelectedProduct(product);
+    setOriginalBarcode(product._id || product.barcode || "");
+    setIsModalVisible(true);
+};
 
     const handleSave = async () => {
         try {
@@ -38,7 +41,7 @@ const ProductCardView: React.FC<{ filters: Record<string, string | undefined | n
                     "monitor": username,
                     "main_data_status": 2 
                 }
-                await updateProduct(product);
+                await updateProduct(originalBarcode, product);
                 notification.success({
                     message: "Update Successful",
                     description: "Product updated successfully and marked as checked.",
@@ -54,7 +57,7 @@ const ProductCardView: React.FC<{ filters: Record<string, string | undefined | n
         setIsModalVisible(false);
     };
 
-    const handleChangeInput = (key: string, value: string) => {
+    const handleChangeInput = (key: string, value: any) => {
         if (selectedProduct) {
             if (key === 'cluster' && value === "") {
                 setSelectedProduct({ ...selectedProduct, [key]: value, "child_cluster": "" });
@@ -112,7 +115,7 @@ const ProductCardView: React.FC<{ filters: Record<string, string | undefined | n
                             }
                             description={
                                 <div className={styles.metaDescription}>
-                                    <div>بارکد: {product.barcode}</div>
+                                    <div>بارکد: {product.barcode || "---"}</div>
                                     <div>وضعیت داده‌های اصلی: {product.main_data_status}</div>
                                     <div>وضعیت داده‌های اضافی: {product.extra_data_status}</div>
                                 </div>
