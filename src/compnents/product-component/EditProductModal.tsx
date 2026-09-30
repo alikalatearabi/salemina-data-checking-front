@@ -98,27 +98,22 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
   const [isTablet, setIsTablet] = useState(window.innerWidth <= 992 && window.innerWidth > 576);
 
   useEffect(() => {
-    if (visible) {
-      if (product && product["cluster"]) {
-        setSelectedCluster(product["cluster"]);
-      } else if (product && product["cluster"] === "") {
-        setSelectedCluster(null);
-      }
-      axios
-        .get(`${API_BASE_URL}/distinct-clusters`)
-        .then((response) => {
-          if (response.data && Array.isArray(response.data.clusters)) {
-            const filteredClusters = response.data.clusters.filter(
-              (cluster: string) => cluster.trim() !== ""
-            );
-            setClusters(filteredClusters);
-          }
-        })
-        .catch((error) => {
-          console.error("Error fetching clusters:", error);
-        });
+    if (visible && product) {
+        setSelectedCluster(product.cluster || null);
+        setSelectedChildCluster(product.child_cluster || null); 
+        axios
+            .get(`${API_BASE_URL}/distinct-clusters`)
+            .then((response) => {
+                if (response.data && Array.isArray(response.data.clusters)) {
+                    const filteredClusters = response.data.clusters.filter(
+                        (c: string) => c && c.trim() !== ""
+                    );
+                    setClusters(filteredClusters);
+                }
+            })
+            .catch((error) => console.error("Error fetching clusters:", error));
     }
-  }, [visible, product]);
+}, [visible, product]);
 
   useEffect(() => {
     if (selectedCluster) {
@@ -357,27 +352,28 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
       <label>{labelText || key.replace(/_/g, " ")}</label>
       {key === "cluster" ? (
         <Select
-          value={selectedCluster}
-          onChange={handleClusterChange}
-          mode="tags"
-          allowClear
-          style={{ width: "100%", direction: "rtl" }}
-          dropdownStyle={{ direction: "rtl" }}
-          placeholder="یک دسته‌بندی انتخاب کنید"
-          options={clusters.map((c) => ({ value: c, label: c }))}
+            value={selectedCluster}
+            onChange={handleClusterChange}
+            allowClear
+            showSearch
+            style={{ width: "100%", direction: "rtl" }}
+            dropdownStyle={{ direction: "rtl" }}
+            placeholder="یک دسته‌بندی انتخاب کنید"
+            options={clusters.map((c) => ({ value: c, label: c }))}
         />
-      ) : key === "child_cluster" ? (
+    ) : key === "child_cluster" ? (
         <Select
-          value={selectedChildCluster}
-          onChange={handleChildClusterChange}
-          mode="tags"
-          style={{ width: "100%", direction: "rtl" }}
-          dropdownStyle={{ direction: "rtl" }}
-          placeholder="یک زیر دسته‌بندی انتخاب کنید"
-          disabled={!selectedCluster}
-          options={childClusters.map((c) => ({ value: c, label: c }))}
+            value={selectedChildCluster}
+            onChange={handleChildClusterChange}
+            allowClear
+            showSearch
+            style={{ width: "100%", direction: "rtl" }}
+            dropdownStyle={{ direction: "rtl" }}
+            placeholder="یک زیر دسته‌بندی انتخاب کنید"
+            disabled={!selectedCluster}
+            options={childClusters.map((c) => ({ value: c, label: c }))}
         />
-      ) : isNumeric ? (
+    ) : isNumeric ? (
         <InputNumber
           style={{ width: "100%", direction: "ltr" }}
           value={rawValue !== null && rawValue !== undefined && rawValue !== "" ? Number(rawValue) : null}
