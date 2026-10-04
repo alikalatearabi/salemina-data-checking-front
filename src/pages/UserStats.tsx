@@ -5,6 +5,8 @@ import { fetchUserProductStats, UserProductStats, StatusGroup, DailyCount, fetch
 import moment from 'moment-jalaali';
 import { ColumnsType } from 'antd/es/table';
 import styles from './UserStats.module.scss';
+import { getMainStatusDescription } from '../utils/statusConstants';
+
 
 const { Title, Text } = Typography;
 const { TabPane } = Tabs;
@@ -71,14 +73,18 @@ const UserStats: React.FC = () => {
 
   // Helper function to format status for display
   const formatStatus = (status: StatusGroup) => {
+    const mainDesc = getMainStatusDescription(status.main_data_status);
     return (
       <div className={styles.statusCell}>
-        <Tag 
-          color={getStatusColor(status.main_data_status)} 
-          style={{ minWidth: '80px', textAlign: 'center' }}
-        >
-          {status.main_data_status}
-        </Tag>
+        <Tooltip title={mainDesc !== "نامشخص" ? mainDesc : undefined}>
+          <Tag 
+            color={getStatusColor(status.main_data_status)} 
+            style={{ minWidth: '80px', textAlign: 'center', cursor: 'pointer' }}
+          >
+            {status.main_data_status}
+            {mainDesc !== "نامشخص" && ` (${mainDesc})`}
+          </Tag>
+        </Tooltip>
         <Text>/</Text>
         <Tag 
           color={getStatusColor(parseInt(status.extra_data_status) || 0)} 

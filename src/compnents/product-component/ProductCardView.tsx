@@ -5,6 +5,7 @@ import { Product, updateProduct } from "../../api/product";
 import { useData } from "../../store/dataContext";
 import EditProductModal from "./EditProductModal";
 import styles from "./productCardViewStyle.module.scss";
+import { getMainStatusDescription } from "../../utils/statusConstants";
 
 const { Meta } = Card;
 
@@ -138,7 +139,15 @@ const ProductCardView: React.FC<{ filters: Record<string, string | undefined | n
                                 description={
                                     <div className={styles.metaDescription}>
                                         <div>بارکد: {displayBarcode}</div>
-                                        <div>وضعیت داده‌های اصلی: {product.main_data_status ?? "نامشخص"}</div>
+                                        <div>
+                                            وضعیت داده‌های اصلی: {product.main_data_status ?? "نامشخص"}
+                                            {product.main_data_status !== undefined && 
+                                            getMainStatusDescription(product.main_data_status) !== "نامشخص" && (
+                                                <span style={{ fontSize: "11px", color: "#666", marginRight: "4px" }}>
+                                                    ({getMainStatusDescription(product.main_data_status)})
+                                                </span>
+                                            )}
+                                        </div>
                                         <div>وضعیت داده‌های اضافی: {product.extra_data_status ?? "نامشخص"}</div>
                                     </div>
                                 }

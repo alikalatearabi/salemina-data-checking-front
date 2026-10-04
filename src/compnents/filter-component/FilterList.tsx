@@ -9,6 +9,8 @@ import { Button, Input, Popover, Select } from "antd";
 import { useState, useEffect } from "react";
 import styles from "./FilterList.module.scss";
 import axios from "axios";
+import { getMainStatusLabel } from "../../utils/statusConstants";
+
 
 const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | number | undefined>) => void }> = ({ onApplyFilters }) => {
     const [importer, setImporter] = useState<string>("");
@@ -148,9 +150,12 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
                             allowClear
                             showSearch
                             loading={isLoadingStatuses}
+                            filterOption={(input, option) =>
+                                (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
+                            }
                             options={mainStatusOptions.map((status) => ({
                                 value: status,
-                                label: String(status)
+                                label: getMainStatusLabel(status)
                             }))}
                         />
                     </div>
