@@ -3,20 +3,21 @@ import Header from './Header';
 
 interface LayoutProps {
     children: ReactNode;
+    onLogout?: () => void;
 }
 
-const AppLayout: React.FC<LayoutProps> = ({ children }) => {
+const AppLayout: React.FC<LayoutProps> = ({ children, onLogout }) => {
     return (
-        <div style={{width: '100%'}}>
-            <Header />
+        <div style={{ width: '100%' }}>
+            <Header onLogout={onLogout} />
             <div style={layoutStyle}>
                 <main style={mainContentStyle}>
                     {children}
                 </main>
             </div>
         </div>
-    )
-}
+    );
+};
 
 const layoutStyle: React.CSSProperties = {
     display: 'flex',

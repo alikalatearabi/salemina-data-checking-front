@@ -36,7 +36,7 @@ function App() {
                     path="/dashboard"
                     element={
                         isAuthenticated ? (
-                            <AppLayout>
+                            <AppLayout onLogout={() => handleLogin(false)}>
                                 <div style={mainContentStyle}>
                                     <FilterDrawer onApplyFilters={handleApplyFilters} />
                                     <ProductCardView filters={filters} />
@@ -51,7 +51,7 @@ function App() {
                     path="/user-stats"
                     element={
                         isAuthenticated ? (
-                            <AppLayout>
+                            <AppLayout onLogout={() => handleLogin(false)}>
                                 <div style={mainContentStyle}>
                                     <UserStats />
                                 </div>

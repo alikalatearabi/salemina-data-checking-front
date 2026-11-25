@@ -1,7 +1,13 @@
 import apiClient from './index';
 
+export type ProductStatus = 'APPROVED' | 'NOT_APPROVED' | 'SUSPENDED';
+
 export interface Product {
   _id: string;
+  id?: number;
+  status?: ProductStatus;             
+  has_pending_edit?: boolean;
+  edit?: Partial<Product> | null;         
   main_data_status: number;
   extra_data_status: number;
   cluster: string;
@@ -36,19 +42,14 @@ export interface Product {
   sodium: string;
   cholesterol: string;
   [key: string]: any;
-  createdAt: Date,
-  updatedAt: Date,
-  
+  createdAt: Date;
+  updatedAt: Date;
 }
-
 
 export const fetchProducts = async (page: number, limit: number): Promise<Product[]> => {
   try {
-    const response = await apiClient.get(`/products`, {
-      params: {
-        page,
-        limit,
-      },
+    const response = await apiClient.get(`/admin/products`, {
+      params: { page, limit },
     });
     return response.data;
   } catch (error) {
@@ -60,10 +61,22 @@ export const fetchProducts = async (page: number, limit: number): Promise<Produc
 export const updateProduct = async (productId: string, updatedProduct: Product) => {
   try {
     const cleanId = String(productId).trim();
-    const response = await apiClient.put(`/product/${cleanId}`, updatedProduct);
+    const response = await apiClient.put(`/admin/products/${cleanId}`, updatedProduct);
     return response.data;
   } catch (error) {
     console.error('Error updating product:', error);
     throw error;
   }
+};
+
+export const approveProduct = async (productId: string, payload: Partial<Product> = {}) => {
+  const cleanId = String(productId).trim();
+  const response = await apiClient.post(`/admin/products/${cleanId}/approve`, payload);
+  return response.data;
+};
+
+export const rejectProductEdit = async (productId: string) => {
+  const cleanId = String(productId).trim();
+  const response = await apiClient.post(`/admin/products/${cleanId}/reject-edit`);
+  return response.data;
 };

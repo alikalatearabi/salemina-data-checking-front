@@ -23,7 +23,7 @@ const Login: React.FC<{ onLogin: (status: boolean) => void }> = ({ onLogin }) =>
 
         try {
             setLoading(true);
-            const response = await axios.post(`${API_BASE_URL}/auth/login`, { username, password });
+            const response = await axios.post(`${API_BASE_URL}/admin/auth/login`, { username, password });
             localStorage.setItem("token", response.data.token);
             localStorage.setItem("username", username)
             onLogin(true);

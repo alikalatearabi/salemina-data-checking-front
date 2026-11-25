@@ -25,7 +25,7 @@ export interface ImportersResponse {
 
 export const fetchUserProductStats = async (username: string): Promise<UserProductStats> => {
   try {
-    const response = await apiClient.get(`/user-products/${username}`);
+    const response = await apiClient.get(`/admin/user-products/${username}`);
     return response.data;
   } catch (error) {
     console.error('Failed to fetch user product statistics', error);
@@ -35,10 +35,10 @@ export const fetchUserProductStats = async (username: string): Promise<UserProdu
 
 export const fetchImporters = async (): Promise<string[]> => {
   try {
-    const response = await apiClient.get<ImportersResponse>('/distinct-importers');
+    const response = await apiClient.get<ImportersResponse>('/admin/distinct-importers');
     return response.data.importers.filter(importer => importer.trim() !== '');
   } catch (error) {
     console.error('Failed to fetch importers list', error);
     throw error;
   }
-}; 
+};

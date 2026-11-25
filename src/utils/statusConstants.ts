@@ -39,3 +39,33 @@ export const getMainStatusLabel = (status: number | string | undefined | null): 
   const desc = MAIN_STATUS_DESCRIPTIONS[num];
   return desc ? `${num} - ${desc}` : `کد ${num}`;
 };
+
+
+
+export const PRODUCT_STATUS_CONFIG: Record<
+  string, 
+  { label: string; color: string; badgeColor: string }
+> = {
+  APPROVED: {
+    label: "تأیید شده",
+    color: "#52c41a",       // سبز
+    badgeColor: "#f6ffed",
+  },
+  SUSPENDED: {
+    label: "معلق (ویرایش در انتظار)",
+    color: "#fa8c16",       // نارنجی
+    badgeColor: "#fff7e6",
+  },
+  NOT_APPROVED: {
+    label: "تأیید نشده",
+    color: "#ff4d4f",       // قرمز
+    badgeColor: "#fff1f0",
+  },
+};
+
+export const getProductStatusInfo = (status?: string) => {
+  if (!status || !PRODUCT_STATUS_CONFIG[status]) {
+    return { label: "نامشخص", color: "#8c8c8c", badgeColor: "#f5f5f5" };
+  }
+  return PRODUCT_STATUS_CONFIG[status];
+};

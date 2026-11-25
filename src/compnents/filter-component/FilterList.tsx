@@ -8,7 +8,7 @@ import {
 import { Button, Input, Popover, Select } from "antd";
 import { useState, useEffect } from "react";
 import styles from "./FilterList.module.scss";
-import axios from "axios";
+import apiClient from "../../api";
 import { getMainStatusLabel } from "../../utils/statusConstants";
 
 
@@ -28,6 +28,7 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
     const [isLoadingChildClusters, setIsLoadingChildClusters] = useState<boolean>(false);
     const [isLoadingStatuses, setIsLoadingStatuses] = useState<boolean>(false);
     const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
+    const [status, setStatus] = useState<string | undefined>(undefined);
 
     useEffect(() => {
         const fetchInitialData = async () => {
@@ -35,8 +36,8 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
             setIsLoadingStatuses(true);
             try {
                 const [clustersRes, statusesRes] = await Promise.all([
-                    axios.get(`${import.meta.env.VITE_API_BASE_URL}/distinct-clusters`),
-                    axios.get(`${import.meta.env.VITE_API_BASE_URL}/distinct-statuses`)
+                    apiClient.get('/admin/distinct-clusters'),
+                    apiClient.get('/admin/distinct-statuses')
                 ]);
 
                 const list = (clustersRes.data.clusters || []).filter((c: string) => c && c.trim() !== "");
@@ -60,7 +61,7 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
             const fetchChildClusters = async () => {
                 setIsLoadingChildClusters(true);
                 try {
-                    const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/distinct-child-clusters`, {
+                    const response = await apiClient.get('/admin/distinct-child-clusters', {
                         params: { cluster: cluster.trim() },
                     });
                     const list = (response.data.childClusters || []).filter((cc: string) => cc && cc.trim() !== "");
@@ -93,6 +94,7 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
             extra_data_status: extraDataStatus,
             cluster: cluster || undefined,
             child_cluster: childCluster || undefined,
+            status:status,
         });
     };
 
@@ -105,6 +107,7 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
         setChildCluster(undefined);
         setChildClusters([]);
         onApplyFilters({});
+        setStatus(undefined);
     };
 
     return (
@@ -200,6 +203,20 @@ const FilterList: React.FC<{ onApplyFilters: (filters: Record<string, string | n
                             loading={isLoadingChildClusters}
                             filterOption={(input, option) => (option?.label ?? "").toLowerCase().includes(input.toLowerCase())}
                             options={childClusters.map((cc) => ({ value: cc, label: cc }))}
+                        />
+                    </div>
+                    <div className={styles.filterItem}>
+                        <Select
+                            placeholder="وضعیت تایید محصول"
+                            value={status}
+                            onChange={(val) => setStatus(val)}
+                            className={styles.filterSelect}
+                            allowClear
+                            options={[
+                                { value: "APPROVED", label: "تأیید شده (APPROVED)" },
+                                { value: "SUSPENDED", label: "معلق / در انتظار (SUSPENDED)" },
+                                { value: "NOT_APPROVED", label: "تأیید نشده (NOT_APPROVED)" },
+                            ]}
                         />
                     </div>
                 </div>
