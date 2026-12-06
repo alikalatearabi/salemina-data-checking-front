@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Button, Card, Pagination, notification, Tooltip, Badge } from "antd";
 import { QuestionCircleOutlined, CheckCircleFilled, FileImageOutlined, EditOutlined } from "@ant-design/icons";
-import { Product, updateProduct } from "../../api/product";
+import { Product, getPrimaryProductImage, updateProduct } from "../../api/product";
 import { useData } from "../../store/dataContext";
 import EditProductModal from "./EditProductModal";
+import ProductImage from "./ProductImage";
 import styles from "./productCardViewStyle.module.scss";
 import { getMainStatusDescription } from "../../utils/statusConstants";
 
@@ -89,75 +90,79 @@ const ProductCardView: React.FC<{ filters: Record<string, string | undefined | n
                 {data?.data?.map((product: Product, index: number) => {
                     if (!product) return null;
 
-                    const displayBarcode = product.barcode 
-                        ? String(product.barcode).replace(/\.0$/, '') 
+                    const primaryImage = getPrimaryProductImage(product);
+                    const displayBarcode = product.barcode
+                        ? String(product.barcode).replace(/\.0$/, '')
                         : "---";
-
                     const isChecked = Number(product.main_data_status) === 2;
 
                     return (
-                        <Card
-                            key={product._id || product.barcode || index}
-                            hoverable
-                            className={styles.card}
-                            cover={
-                                <div className={styles.cardCover}>
+                    <Card
+                        key={product._id || product.barcode || index}
+                        hoverable
+                        className={styles.card}
+                        cover={
+                            <div className={styles.cardCover}>
+                                {isChecked && (
+                                    <Badge
+                                        count={<CheckCircleFilled style={{ color: '#52c41a' }} />}
+                                        className={styles.checkedBadge}
+                                    />
+                                )}
+                                {primaryImage ? (
+                                    <ProductImage
+                                        src={primaryImage}
+                                        alt={product.product_name}
+                                        onLoadError={() => {}}
+                                        fallback={
+                                            <div className={styles.noImageContainer}>
+                                                <FileImageOutlined />
+                                                <p>عکس محصول موجود نیست</p>
+                                            </div>
+                                        }
+                                    />
+                                ) : (
+                                    <div className={styles.noImageContainer}>
+                                        <FileImageOutlined />
+                                        <p>عکس محصول موجود نیست</p>
+                                    </div>
+                                )}
+                            </div>
+                        }
+                    >
+                        <Meta
+                            title={
+                                <div className={styles.productTitle}>
+                                    <span>{product.product_name || "بدون نام"}</span>
                                     {isChecked && (
-                                        <Badge 
-                                            count={<CheckCircleFilled style={{ color: '#52c41a' }} />}
-                                            className={styles.checkedBadge}
-                                        />
-                                    )}
-                                    {product.picture_old ? (
-                                        <img
-                                            alt={product.product_name || "عکس محصول"}
-                                            src={product.picture_old}
-                                            onError={(e) => {
-                                                e.currentTarget.style.display = "none";
-                                            }}
-                                        />
-                                    ) : (
-                                        <div className={styles.noImageContainer}>
-                                            <FileImageOutlined />
-                                            <p>عکس محصول موجود نیست</p>
-                                        </div>
+                                        <span className={styles.checkedStatus}>
+                                            <CheckCircleFilled style={{ color: '#52c41a' }} /> Checked
+                                        </span>
                                     )}
                                 </div>
                             }
-                        >
-                            <Meta
-                                title={
-                                    <div className={styles.productTitle}>
-                                        <span>{product.product_name || "بدون نام"}</span>
-                                        {isChecked && (
-                                            <span className={styles.checkedStatus}>
-                                                <CheckCircleFilled style={{ color: '#52c41a' }} /> Checked
+                            description={
+                                <div className={styles.metaDescription}>
+                                    <div>بارکد: {displayBarcode}</div>
+                                    <div>
+                                        وضعیت داده‌های اصلی: {product.main_data_status ?? "نامشخص"}
+                                        {product.main_data_status !== undefined &&
+                                        getMainStatusDescription(product.main_data_status) !== "نامشخص" && (
+                                            <span style={{ fontSize: "11px", color: "#666", marginRight: "4px" }}>
+                                                ({getMainStatusDescription(product.main_data_status)})
                                             </span>
                                         )}
                                     </div>
-                                }
-                                description={
-                                    <div className={styles.metaDescription}>
-                                        <div>بارکد: {displayBarcode}</div>
-                                        <div>
-                                            وضعیت داده‌های اصلی: {product.main_data_status ?? "نامشخص"}
-                                            {product.main_data_status !== undefined && 
-                                            getMainStatusDescription(product.main_data_status) !== "نامشخص" && (
-                                                <span style={{ fontSize: "11px", color: "#666", marginRight: "4px" }}>
-                                                    ({getMainStatusDescription(product.main_data_status)})
-                                                </span>
-                                            )}
-                                        </div>
-                                        <div>وضعیت داده‌های اضافی: {product.extra_data_status ?? "نامشخص"}</div>
-                                    </div>
-                                }
-                            />
-                            <div className={styles.cardButtonContainer}>
-                                <Button type="primary" onClick={() => handleEdit(product)} icon={<EditOutlined />}>
-                                    مشاهده یا ویرایش
-                                </Button>
-                            </div>
-                        </Card>
+                                    <div>وضعیت داده‌های اضافی: {product.extra_data_status ?? "نامشخص"}</div>
+                                </div>
+                            }
+                        />
+                        <div className={styles.cardButtonContainer}>
+                            <Button type="primary" onClick={() => handleEdit(product)} icon={<EditOutlined />}>
+                                مشاهده یا ویرایش
+                            </Button>
+                        </div>
+                    </Card>
                     );
                 })}
             </div>

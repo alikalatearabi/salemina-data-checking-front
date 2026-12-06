@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import moment from "moment-jalaali";
 import { Modal, Input, Button, Select, Typography, InputNumber } from "antd";
 import axios from "axios";
-import { Product } from "../../api/product";
+import { Product, getPrimaryProductImage } from "../../api/product";
+import ProductImage from "./ProductImage";
 import styles from "./EditProductModal.module.scss";
 import { CloseOutlined, CheckCircleFilled } from "@ant-design/icons";
 
@@ -99,29 +100,50 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
 
   useEffect(() => {
     if (visible && product) {
-        setSelectedCluster(product.cluster || null);
-        setSelectedChildCluster(product.child_cluster || null); 
-        axios
-            .get(`${API_BASE_URL}/distinct-clusters`)
-            .then((response) => {
-                if (response.data && Array.isArray(response.data.clusters)) {
-                    const filteredClusters = response.data.clusters.filter(
-                        (c: string) => c && c.trim() !== ""
-                    );
-                    setClusters(filteredClusters);
-                }
-            })
-            .catch((error) => console.error("Error fetching clusters:", error));
+      setSelectedCluster(product.cluster?.trim() ? product.cluster : null);
+      setSelectedChildCluster(
+        product.child_cluster?.trim() ? product.child_cluster : null,
+      );
+
+      axios
+        .get(`${API_BASE_URL}/distinct-clusters`)
+        .then((response) => {
+          if (response.data && Array.isArray(response.data.clusters)) {
+            const filteredClusters = response.data.clusters.filter(
+              (cluster: string) => cluster.trim() !== "",
+            );
+            setClusters(filteredClusters);
+          }
+        })
+        .catch((error) => {
+          console.error("Error fetching clusters:", error);
+        });
+    } else if (!visible) {
+      setSelectedCluster(null);
+      setSelectedChildCluster(null);
     }
 }, [visible, product]);
 
   useEffect(() => {
     if (selectedCluster) {
       axios
-        .get(`${API_BASE_URL}/distinct-child-clusters?cluster=${selectedCluster}`)
+        .get(`${API_BASE_URL}/distinct-child-clusters`, {
+          params: { cluster: selectedCluster },
+        })
         .then((response) => {
           if (response.data && Array.isArray(response.data.childClusters)) {
-            setChildClusters(response.data.childClusters);
+            const fetched = response.data.childClusters.filter(
+              (child: string) => child.trim() !== "",
+            );
+            const current = product?.child_cluster?.trim();
+            const merged =
+              current && !fetched.includes(current)
+                ? [...fetched, current]
+                : fetched;
+            setChildClusters(merged);
+            if (visible && current) {
+              setSelectedChildCluster(current);
+            }
           }
         })
         .catch((error) => {
@@ -129,8 +151,9 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
         });
     } else {
       setChildClusters([]);
+      setSelectedChildCluster(null);
     }
-  }, [selectedCluster]);
+  }, [selectedCluster, visible, product?.child_cluster]);
 
   const handleClusterChange = (value: string | string[]) => {
     const newValue = Array.isArray(value) ? value[0] : value;
@@ -139,7 +162,9 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
         setClusters([...clusters, newValue]);
       }
       setSelectedCluster(newValue);
+      setSelectedChildCluster(null);
       onChange("cluster", newValue);
+      onChange("child_cluster", "");
     } else {
       setSelectedCluster(null);
       setSelectedChildCluster(null);
@@ -225,23 +250,28 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
         {product && (
           <div className={styles.editProductContainer}>
             <div className={styles.imagesColumn}>
-              {imageFields.map(({ key, label }) => (
-                <div key={key} className={styles.imageField}>
-                  <h4>{label}</h4>
-                  {product[key as keyof Product] ? (
-                    <img
-                      src={product[key as keyof Product] as string}
-                      alt={label}
-                      className={styles.image}
-                      onClick={() =>
-                        handleImageClick(product[key as keyof Product] as string)
-                      }
-                    />
-                  ) : (
-                    <div className={styles.noImage}>No Image Available</div>
-                  )}
-                </div>
-              ))}
+              {imageFields.map(({ key, label }) => {
+                const imageUrl =
+                  key === "picture_old"
+                    ? getPrimaryProductImage(product)
+                    : ((product[key as keyof Product] as string)?.trim() || "");
+
+                return (
+                  <div key={key} className={styles.imageField}>
+                    <h4>{label}</h4>
+                    {imageUrl ? (
+                      <ProductImage
+                        src={imageUrl}
+                        alt={label}
+                        className={styles.image}
+                        onClick={() => handleImageClick(imageUrl)}
+                      />
+                    ) : (
+                      <div className={styles.noImage}>No Image Available</div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             <div className={styles.formColumn}>
@@ -327,7 +357,7 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
             height: '80vh',
             width: '100%'
           }}>
-            <img
+            <ProductImage
               src={selectedImage}
               alt="Enlarged"
               style={{

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Button, ConfigProvider, Input, Modal, Table, Tooltip, notification } from "antd";
 import { DataType, useData } from "../../store/dataContext";
-import { Product, updateProduct } from "../../api/product";
+import { Product, getPrimaryProductImage, updateProduct } from "../../api/product";
 import ActionCell from "./ActionCell";
+import ProductImage from "./ProductImage";
 
 
 const ProductList = () => {
@@ -76,16 +77,18 @@ const ProductList = () => {
             title: 'عکس قدیمی محصول',
             dataIndex: 'picture_old',
             key: 'image',
-            render: (text: string) => (
-                text === '' ? <p>----</p> :
-                    <Tooltip title={<img src={text} alt="Product" style={{ width: '200px' }} />}>
-                        <img
-                            src={text}
+            render: (_text: string, record: Product) => {
+                const imageUrl = getPrimaryProductImage(record);
+                return imageUrl === '' ? <p>----</p> : (
+                    <Tooltip title={<ProductImage src={imageUrl} alt="Product" style={{ width: '200px' }} />}>
+                        <ProductImage
+                            src={imageUrl}
                             alt="Product"
                             style={{ width: '50px', height: '50px', objectFit: 'cover' }}
                         />
                     </Tooltip>
-            ),
+                );
+            },
         } : {},
         {
             title: 'خوشه',

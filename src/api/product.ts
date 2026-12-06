@@ -1,5 +1,16 @@
 import apiClient from './index';
 
+export function getPrimaryProductImage(
+  product: Pick<Product, 'picture_old' | 'picture_new'>,
+): string {
+  const oldPicture = product.picture_old?.trim();
+  if (oldPicture) {
+    return oldPicture;
+  }
+
+  return product.picture_new?.trim() || '';
+}
+
 export interface Product {
   _id: string;
   main_data_status: number;
